@@ -42,11 +42,11 @@
     <div class="col-lg-3 col-6">
       <div class="small-box bg-danger">
         <div class="inner">
-          <h3>{{ $commerciauxTotal ?? 0 }}</h3>
-          <p>Commerciaux</p>
+          <h3>{{ $managersAdmin ?? 0 }}</h3>
+          <p>Managers admin</p>
         </div>
         <div class="icon">
-          <i class="fas fa-handshake"></i>
+          <i class="fas fa-user-shield"></i>
         </div>
       </div>
     </div>
@@ -68,7 +68,7 @@
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-user-tag"></i> Managers</h3>
           <div class="card-tools">
-            <small class="text-muted">Les managers se connectent sur l'espace CRM (ovl-crm).</small>
+            <small class="text-muted">Managers et managers admin se connectent sur l'espace CRM (ovl-crm).</small>
           </div>
         </div>
         <div class="card-body table-responsive p-0">
@@ -79,6 +79,7 @@
                 <th>Prénoms</th>
                 <th>Contact</th>
                 <th>Login</th>
+                <th>Type</th>
                 <th>Actions</th>
                 <th>Statut compte</th>
               </tr>
@@ -91,6 +92,13 @@
                   <td>{{ $manager->contact }}</td>
                   <td>{{ $manager->login }}</td>
                   <td>
+                    @if ($manager->estManagerAdmin())
+                      <span class="badge badge-danger">Manager admin</span>
+                    @else
+                      <span class="badge badge-info">Manager</span>
+                    @endif
+                  </td>
+                  <td>
                     <button
                       type="button"
                       class="btn btn-link p-0 mr-2"
@@ -102,6 +110,7 @@
                       data-manager-prenoms="{{ $manager->prenoms }}"
                       data-manager-contact="{{ $manager->contact }}"
                       data-manager-login="{{ $manager->login }}"
+                      data-manager-role="{{ $manager->role }}"
                       data-manager-statut="{{ (int) $manager->statut_compte }}"
                     >
                       <i class="fas fa-pen text-primary"></i>
@@ -130,7 +139,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="6" class="text-center">Aucun manager trouvé</td>
+                  <td colspan="7" class="text-center">Aucun manager trouvé</td>
                 </tr>
               @endforelse
             </tbody>
@@ -173,6 +182,14 @@
           <div class="form-group">
             <label>Mot de passe</label>
             <input type="password" class="form-control" name="password" minlength="4" required>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select class="form-control" name="role" required>
+              <option value="manager" @selected(old('role', 'manager') === 'manager')>Manager</option>
+              <option value="manager_admin" @selected(old('role') === 'manager_admin')>Manager admin (voit tout)</option>
+            </select>
+            <small class="form-text text-muted">Le manager admin voit l'activité de tous les managers sur le CRM.</small>
           </div>
           <div class="form-group">
             <label>Statut</label>
@@ -249,6 +266,13 @@
             <input type="password" class="form-control" name="password" minlength="4">
           </div>
           <div class="form-group">
+            <label>Type</label>
+            <select class="form-control" name="role" id="modifierManagerRole" required>
+              <option value="manager">Manager</option>
+              <option value="manager_admin">Manager admin (voit tout)</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label>Statut</label>
             <select class="form-control" name="statut_compte" id="modifierManagerStatut">
               <option value="1">Actif</option>
@@ -282,6 +306,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('#modifierManagerPrenoms').val(button.data('manager-prenoms') || '');
     $('#modifierManagerContact').val(button.data('manager-contact') || '');
     $('#modifierManagerLogin').val(button.data('manager-login') || '');
+    $('#modifierManagerRole').val(button.data('manager-role') || 'manager');
     $('#modifierManagerStatut').val(String(button.data('manager-statut')));
   });
 });

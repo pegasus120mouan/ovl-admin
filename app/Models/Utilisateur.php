@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Utilisateur extends Model
 {
+    public const ROLE_MANAGER = 'manager';
+
+    public const ROLE_MANAGER_ADMIN = 'manager_admin';
+
+    /** @var list<string> */
+    public const ROLES_MANAGER = [self::ROLE_MANAGER, self::ROLE_MANAGER_ADMIN];
+
     protected $table = 'utilisateurs';
 
     public $timestamps = false;
@@ -125,11 +132,26 @@ class Utilisateur extends Model
 
     public function scopeManagers($query)
     {
-        return $query->where('role', 'manager');
+        return $query->whereIn('role', self::ROLES_MANAGER);
     }
 
     public function scopeActifs($query)
     {
         return $query->where('statut_compte', 1);
+    }
+
+    public function estManager(): bool
+    {
+        return in_array($this->role, self::ROLES_MANAGER, true);
+    }
+
+    public function estManagerAdmin(): bool
+    {
+        return $this->role === self::ROLE_MANAGER_ADMIN;
+    }
+
+    public function libelleRoleManager(): string
+    {
+        return $this->estManagerAdmin() ? 'Manager admin' : 'Manager';
     }
 }

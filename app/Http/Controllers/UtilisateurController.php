@@ -625,6 +625,7 @@ class UtilisateurController extends Controller
 
         $managers = Utilisateur::query()
             ->managers()
+            ->orderByRaw("CASE WHEN role = ? THEN 0 ELSE 1 END", [Utilisateur::ROLE_MANAGER_ADMIN])
             ->orderBy('nom')
             ->orderBy('prenoms')
             ->paginate($perPage)
@@ -632,12 +633,14 @@ class UtilisateurController extends Controller
 
         $managersActifs = Utilisateur::query()->managers()->where('statut_compte', 1)->count();
         $managersInactifs = Utilisateur::query()->managers()->where('statut_compte', 0)->count();
+        $managersAdmin = Utilisateur::query()->managers()->where('role', Utilisateur::ROLE_MANAGER_ADMIN)->count();
         $commerciauxTotal = Utilisateur::query()->commerciaux()->count();
 
         return view('users.managers', compact(
             'managers',
             'managersActifs',
             'managersInactifs',
+            'managersAdmin',
             'commerciauxTotal'
         ));
     }
@@ -650,6 +653,7 @@ class UtilisateurController extends Controller
             'contact' => 'required|string|max:15',
             'login' => 'required|string|max:255|unique:utilisateurs,login',
             'password' => 'required|string|min:4',
+            'role' => 'required|in:'.implode(',', Utilisateur::ROLES_MANAGER),
             'statut_compte' => 'nullable|boolean',
         ]);
 
@@ -659,17 +663,19 @@ class UtilisateurController extends Controller
             'contact' => $validated['contact'],
             'login' => $validated['login'],
             'password' => hash('sha256', $validated['password']),
-            'role' => 'manager',
+            'role' => $validated['role'],
             'statut_compte' => $validated['statut_compte'] ?? 1,
             'avatar' => 'default.jpg',
         ]);
 
-        return redirect()->route('users.managers')->with('success', 'Manager ajouté avec succès');
+        $libelle = $validated['role'] === Utilisateur::ROLE_MANAGER_ADMIN ? 'Manager admin' : 'Manager';
+
+        return redirect()->route('users.managers')->with('success', $libelle.' ajouté avec succès');
     }
 
     public function updateManagerWeb(Request $request, Utilisateur $manager)
     {
-        if (($manager->role ?? null) !== 'manager') {
+        if (! $manager->estManager()) {
             abort(404);
         }
 
@@ -679,6 +685,7 @@ class UtilisateurController extends Controller
             'contact' => 'required|string|max:15',
             'login' => 'required|string|max:255|unique:utilisateurs,login,'.$manager->id,
             'password' => 'nullable|string|min:4',
+            'role' => 'required|in:'.implode(',', Utilisateur::ROLES_MANAGER),
             'statut_compte' => 'nullable|boolean',
         ]);
 
@@ -695,7 +702,7 @@ class UtilisateurController extends Controller
 
     public function destroyManagerWeb(Utilisateur $manager)
     {
-        if (($manager->role ?? null) !== 'manager') {
+        if (! $manager->estManager()) {
             abort(404);
         }
 
@@ -706,7 +713,7 @@ class UtilisateurController extends Controller
 
     public function toggleManagerStatutWeb(Utilisateur $manager)
     {
-        if (($manager->role ?? null) !== 'manager') {
+        if (! $manager->estManager()) {
             abort(404);
         }
 
