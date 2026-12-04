@@ -8,6 +8,7 @@ use App\Models\CoutLivraison;
 use App\Models\Utilisateur;
 use App\Services\R2ImageStore;
 use App\Services\SmsService;
+use App\Support\LeasingDroits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
@@ -685,6 +686,9 @@ class UtilisateurController extends Controller
             'statut_compte' => $validated['statut_compte'] ?? 1,
             'avatar' => 'default.jpg',
             'code_pin' => $pin,
+            'leasing_droits' => $validated['role'] === Utilisateur::ROLE_MANAGER_ADMIN
+                ? LeasingDroits::tousActifs()
+                : LeasingDroits::defautManager(),
         ]);
 
         $libelle = $validated['role'] === Utilisateur::ROLE_MANAGER_ADMIN ? 'Manager admin' : 'Manager';

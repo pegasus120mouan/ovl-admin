@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LeasingDroits;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,7 @@ class Utilisateur extends Model
         'avatar',
         'password',
         'code_pin',
+        'leasing_droits',
         'api_token',
         'role',
         'boutique_id',
@@ -44,6 +46,7 @@ class Utilisateur extends Model
 
     protected $casts = [
         'statut_compte' => 'boolean',
+        'leasing_droits' => 'array',
     ];
 
     public function boutique(): BelongsTo
@@ -153,5 +156,23 @@ class Utilisateur extends Model
     public function libelleRoleManager(): string
     {
         return $this->estManagerAdmin() ? 'Manager admin' : 'Manager';
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function leasingDroitsEffectifs(): array
+    {
+        return LeasingDroits::normaliser(
+            is_array($this->leasing_droits) ? $this->leasing_droits : null,
+            $this->estManagerAdmin()
+        );
+    }
+
+    public function aDroitLeasing(string $cle): bool
+    {
+        $droits = $this->leasingDroitsEffectifs();
+
+        return (bool) ($droits[$cle] ?? false);
     }
 }

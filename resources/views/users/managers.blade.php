@@ -68,7 +68,7 @@
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-user-tag"></i> Managers</h3>
           <div class="card-tools">
-            <small class="text-muted">Managers et managers admin se connectent sur l'espace CRM (ovl-crm).</small>
+            <small class="text-muted">CRM (ovl-crm) + app Leasing. Droits app : menu Application Leasing.</small>
           </div>
         </div>
         <div class="card-body table-responsive p-0">

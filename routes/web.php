@@ -15,6 +15,7 @@ use App\Http\Controllers\EnginController;
 use App\Http\Controllers\FactureController;
 use App\Http\Controllers\GestionnaireController;
 use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\LeasingDroitController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaieController;
 use App\Http\Controllers\PointsClientController;
@@ -208,6 +209,10 @@ Route::patch('users/managers/{manager}/toggle-statut', [UtilisateurController::c
 
 Route::get('users/gestion-statuts', [UtilisateurController::class, 'gestionStatutsWeb'])->name('users.gestion-statuts');
 Route::patch('users/{utilisateur}/toggle-statut', [UtilisateurController::class, 'toggleStatutWeb'])->name('users.toggle-statut');
+
+Route::get('leasing/droits', [LeasingDroitController::class, 'index'])->name('leasing.droits.index');
+Route::get('leasing/droits/{manager}', [LeasingDroitController::class, 'edit'])->name('leasing.droits.edit');
+Route::put('leasing/droits/{manager}', [LeasingDroitController::class, 'update'])->name('leasing.droits.update');
 
 // Factures
 Route::get('factures', [FactureController::class, 'index'])->name('factures.index');
