@@ -90,7 +90,11 @@
                   <td>{{ $manager->nom }}</td>
                   <td>{{ $manager->prenoms }}</td>
                   <td>{{ $manager->contact }}</td>
-                  <td>{{ $manager->login }}</td>
+                  <td class="p-0 align-middle">
+                    <a href="{{ route('users.managers.show', $manager) }}" class="btn btn-secondary btn-sm btn-block" style="border-radius: 0;">
+                      {{ $manager->login }}
+                    </a>
+                  </td>
                   <td>
                     @if ($manager->estManagerAdmin())
                       <span class="badge badge-danger">Manager admin</span>
@@ -99,22 +103,9 @@
                     @endif
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      class="btn btn-link p-0 mr-2"
-                      title="Modifier"
-                      data-toggle="modal"
-                      data-target="#modalModifierManager"
-                      data-update-url="{{ route('users.managers.update', $manager) }}"
-                      data-manager-nom="{{ $manager->nom }}"
-                      data-manager-prenoms="{{ $manager->prenoms }}"
-                      data-manager-contact="{{ $manager->contact }}"
-                      data-manager-login="{{ $manager->login }}"
-                      data-manager-role="{{ $manager->role }}"
-                      data-manager-statut="{{ (int) $manager->statut_compte }}"
-                    >
-                      <i class="fas fa-pen text-primary"></i>
-                    </button>
+                    <a href="{{ route('users.managers.show', $manager) }}" class="text-primary mr-2" title="Modifier">
+                      <i class="fas fa-pen"></i>
+                    </a>
                     <button
                       type="button"
                       class="btn btn-link p-0"
@@ -234,60 +225,6 @@
   </div>
 </div>
 
-<div class="modal fade" id="modalModifierManager" tabindex="-1" role="dialog">
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header bg-warning">
-        <h5 class="modal-title text-white"><i class="fas fa-edit"></i> Modifier un manager</h5>
-        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
-      </div>
-      <form id="formModifierManager" method="POST">
-        @csrf
-        @method('PUT')
-        <div class="modal-body">
-          <div class="form-group">
-            <label>Nom</label>
-            <input type="text" class="form-control" name="nom" id="modifierManagerNom" required>
-          </div>
-          <div class="form-group">
-            <label>Prénoms</label>
-            <input type="text" class="form-control" name="prenoms" id="modifierManagerPrenoms" required>
-          </div>
-          <div class="form-group">
-            <label>Contact</label>
-            <input type="text" class="form-control" name="contact" id="modifierManagerContact" maxlength="15" required>
-          </div>
-          <div class="form-group">
-            <label>Login</label>
-            <input type="text" class="form-control" name="login" id="modifierManagerLogin" required>
-          </div>
-          <div class="form-group">
-            <label>Nouveau mot de passe (optionnel)</label>
-            <input type="password" class="form-control" name="password" minlength="4">
-          </div>
-          <div class="form-group">
-            <label>Type</label>
-            <select class="form-control" name="role" id="modifierManagerRole" required>
-              <option value="manager">Manager</option>
-              <option value="manager_admin">Manager admin (voit tout)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Statut</label>
-            <select class="form-control" name="statut_compte" id="modifierManagerStatut">
-              <option value="1">Actif</option>
-              <option value="0">Inactif</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn btn-warning">Enregistrer</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
 @endsection
 
 @section('scripts')
@@ -297,17 +234,6 @@ document.addEventListener('DOMContentLoaded', function () {
     var button = $(event.relatedTarget);
     $('#supprimerManagerNom').text(button.data('manager-name') || '');
     $('#formSupprimerManager').attr('action', button.data('delete-url') || '#');
-  });
-
-  $('#modalModifierManager').on('show.bs.modal', function (event) {
-    var button = $(event.relatedTarget);
-    $('#formModifierManager').attr('action', button.data('update-url') || '#');
-    $('#modifierManagerNom').val(button.data('manager-nom') || '');
-    $('#modifierManagerPrenoms').val(button.data('manager-prenoms') || '');
-    $('#modifierManagerContact').val(button.data('manager-contact') || '');
-    $('#modifierManagerLogin').val(button.data('manager-login') || '');
-    $('#modifierManagerRole').val(button.data('manager-role') || 'manager');
-    $('#modifierManagerStatut').val(String(button.data('manager-statut')));
   });
 });
 </script>

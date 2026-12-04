@@ -200,7 +200,9 @@ Route::patch('users/commerciaux/{commercial}/toggle-statut', [UtilisateurControl
 
 Route::get('users/managers', [UtilisateurController::class, 'managers'])->name('users.managers');
 Route::post('users/managers', [UtilisateurController::class, 'storeManagerWeb'])->name('users.managers.store');
+Route::get('users/managers/{manager}', [UtilisateurController::class, 'showManagerWeb'])->name('users.managers.show');
 Route::put('users/managers/{manager}', [UtilisateurController::class, 'updateManagerWeb'])->name('users.managers.update');
+Route::post('users/managers/{manager}/regenerate-pin', [UtilisateurController::class, 'regenerateManagerPinWeb'])->name('users.managers.regenerate-pin');
 Route::delete('users/managers/{manager}', [UtilisateurController::class, 'destroyManagerWeb'])->name('users.managers.destroy');
 Route::patch('users/managers/{manager}/toggle-statut', [UtilisateurController::class, 'toggleManagerStatutWeb'])->name('users.managers.toggle-statut');
 

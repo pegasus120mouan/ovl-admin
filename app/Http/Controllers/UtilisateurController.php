@@ -657,6 +657,24 @@ class UtilisateurController extends Controller
             'statut_compte' => 'nullable|boolean',
         ]);
 
+        $pin = null;
+        for ($i = 0; $i < 10; $i++) {
+            $candidate = (string) random_int(100000, 999999);
+            $exists = Utilisateur::query()
+                ->whereIn('role', Utilisateur::ROLES_MANAGER)
+                ->where('code_pin', $candidate)
+                ->exists();
+
+            if (! $exists) {
+                $pin = $candidate;
+                break;
+            }
+        }
+
+        if (! $pin) {
+            $pin = (string) random_int(100000, 999999);
+        }
+
         Utilisateur::create([
             'nom' => $validated['nom'],
             'prenoms' => $validated['prenoms'],
@@ -666,11 +684,47 @@ class UtilisateurController extends Controller
             'role' => $validated['role'],
             'statut_compte' => $validated['statut_compte'] ?? 1,
             'avatar' => 'default.jpg',
+            'code_pin' => $pin,
         ]);
 
         $libelle = $validated['role'] === Utilisateur::ROLE_MANAGER_ADMIN ? 'Manager admin' : 'Manager';
 
-        return redirect()->route('users.managers')->with('success', $libelle.' ajouté avec succès');
+        return redirect()->route('users.managers')->with('success', $libelle.' ajouté avec succès. Code app : '.$pin);
+    }
+
+    public function showManagerWeb(Request $request, Utilisateur $manager)
+    {
+        if (! $manager->estManager()) {
+            abort(404);
+        }
+
+        $managersTotal = Utilisateur::query()->managers()->count();
+        $managersActifs = Utilisateur::query()->managers()->where('statut_compte', 1)->count();
+        $managersInactifs = Utilisateur::query()->managers()->where('statut_compte', 0)->count();
+        $managersAdmin = Utilisateur::query()->managers()->where('role', Utilisateur::ROLE_MANAGER_ADMIN)->count();
+
+        $avatarKey = $manager->avatar ?: null;
+        if (! $avatarKey || $avatarKey === 'default.jpg') {
+            $avatarKey = 'administrateurs/admins.png';
+        } elseif (! str_contains($avatarKey, '/')) {
+            $avatarKey = 'utilisateurs/'.$avatarKey;
+        }
+
+        $disk = Storage::disk('r2');
+        try {
+            $avatarUrl = $disk->temporaryUrl($avatarKey, now()->addMinutes(30));
+        } catch (\Exception $e) {
+            $avatarUrl = $disk->url($avatarKey);
+        }
+
+        return view('users.managers_profile', compact(
+            'manager',
+            'avatarUrl',
+            'managersTotal',
+            'managersActifs',
+            'managersInactifs',
+            'managersAdmin'
+        ));
     }
 
     public function updateManagerWeb(Request $request, Utilisateur $manager)
@@ -680,24 +734,94 @@ class UtilisateurController extends Controller
         }
 
         $validated = $request->validate([
-            'nom' => 'required|string|max:255',
-            'prenoms' => 'required|string|max:255',
-            'contact' => 'required|string|max:15',
-            'login' => 'required|string|max:255|unique:utilisateurs,login,'.$manager->id,
-            'password' => 'nullable|string|min:4',
-            'role' => 'required|in:'.implode(',', Utilisateur::ROLES_MANAGER),
-            'statut_compte' => 'nullable|boolean',
+            'nom' => 'sometimes|required|string|max:255',
+            'prenoms' => 'sometimes|required|string|max:255',
+            'contact' => 'sometimes|required|string|max:15',
+            'login' => 'sometimes|required|string|max:255|unique:utilisateurs,login,'.$manager->id,
+            'password' => 'sometimes|nullable|string|min:4|confirmed',
+            'role' => 'sometimes|required|in:'.implode(',', Utilisateur::ROLES_MANAGER),
+            'statut_compte' => 'sometimes|nullable|boolean',
+            'avatar' => 'sometimes|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'redirect_to' => 'sometimes|nullable|string',
         ]);
 
-        $data = collect($validated)->except('password')->all();
+        $data = [];
 
-        if (! empty($validated['password'])) {
+        if (array_key_exists('nom', $validated)) {
+            $data['nom'] = $validated['nom'];
+        }
+        if (array_key_exists('prenoms', $validated)) {
+            $data['prenoms'] = $validated['prenoms'];
+        }
+        if (array_key_exists('contact', $validated)) {
+            $data['contact'] = $validated['contact'];
+        }
+        if (array_key_exists('login', $validated)) {
+            $data['login'] = $validated['login'];
+        }
+        if (array_key_exists('role', $validated)) {
+            $data['role'] = $validated['role'];
+        }
+        if (array_key_exists('statut_compte', $validated)) {
+            $data['statut_compte'] = $validated['statut_compte'];
+        }
+
+        if (! empty($validated['password'] ?? null)) {
             $data['password'] = hash('sha256', $validated['password']);
         }
 
-        $manager->update($data);
+        if ($request->hasFile('avatar')) {
+            $store = app(R2ImageStore::class);
+            $data['avatar'] = $store->store($request->file('avatar'), 'utilisateurs');
+            $store->deleteCustom($manager->avatar);
+        }
+
+        if (! empty($data)) {
+            $manager->update($data);
+        }
+
+        $redirectTo = $request->input('redirect_to');
+        if (is_string($redirectTo) && $redirectTo !== '') {
+            return redirect()->to($redirectTo)->with('success', 'Manager modifié avec succès');
+        }
 
         return redirect()->route('users.managers')->with('success', 'Manager modifié avec succès');
+    }
+
+    public function regenerateManagerPinWeb(Utilisateur $manager)
+    {
+        if (! $manager->estManager()) {
+            abort(404);
+        }
+
+        $pin = null;
+        for ($i = 0; $i < 10; $i++) {
+            $candidate = (string) random_int(100000, 999999);
+            $exists = Utilisateur::query()
+                ->whereIn('role', Utilisateur::ROLES_MANAGER)
+                ->where('code_pin', $candidate)
+                ->where('id', '!=', $manager->id)
+                ->exists();
+
+            if (! $exists) {
+                $pin = $candidate;
+                break;
+            }
+        }
+
+        if (! $pin) {
+            $pin = (string) random_int(100000, 999999);
+        }
+
+        $manager->update(['code_pin' => $pin]);
+
+        try {
+            SmsService::sendPin($manager->contact, $pin, $manager->nom, $manager->prenoms);
+
+            return redirect()->back()->with('success', 'Nouveau code app généré et envoyé par SMS : '.$pin);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('warning', 'Nouveau code app généré (SMS non envoyé) : '.$pin);
+        }
     }
 
     public function destroyManagerWeb(Utilisateur $manager)
