@@ -54,7 +54,8 @@ class Utilisateur extends Model
         return $this->belongsTo(Boutique::class, 'boutique_id');
     }
 
-    public function clients(): HasMany
+    // Ne pas nommer « clients » : ce nom est réservé au scope scopeClients (Utilisateur::clients()).
+    public function clientsDuCommercial(): HasMany
     {
         return $this->hasMany(self::class, 'commercial_id')->where('role', 'clients');
     }
