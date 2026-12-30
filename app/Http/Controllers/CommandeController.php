@@ -183,23 +183,96 @@ class CommandeController extends Controller
         return view('commandes.livrees', compact('commandes', 'coutsLivraison', 'boutiques', 'livreurs'));
     }
 
-    public function nonLivrees()
+    public function nonLivrees(Request $request)
     {
-        $perPage = request('per_page', 20);
-        $commandes = Commande::with(['client.boutique', 'livreur'])
-            ->where('statut', 'Non Livré')
-            ->orderBy('date_reception', 'desc')
-            ->paginate($perPage);
+        if ($redirect = $this->datesInvalides($request)) {
+            return $redirect;
+        }
+
+        $perPage = $request->get('per_page', 20);
+        $commandes = $this->commandesNonLivrees($request)
+            ->paginate($perPage)
+            ->withQueryString();
         $coutsLivraison = CoutLivraison::all();
-        $boutiques = Boutique::query()
-            ->where('statut', 1)
-            ->with(['utilisateurs' => function ($q) {
-                $q->where('role', 'clients');
-            }])
-            ->orderBy('nom')
-            ->get();
-        $livreurs = Utilisateur::livreurs()->get();
-        return view('commandes.non-livrees', compact('commandes', 'coutsLivraison', 'boutiques', 'livreurs'));
+        $boutiques = Boutique::query()->orderBy('nom')->get();
+        $livreurs = Utilisateur::livreurs()->orderBy('nom')->orderBy('prenoms')->get();
+        $filtres = $this->filtresNonLivrees($request);
+
+        return view('commandes.non-livrees', compact('commandes', 'coutsLivraison', 'boutiques', 'livreurs', 'filtres'));
+    }
+
+    public function printNonLivrees(Request $request)
+    {
+        if ($redirect = $this->datesInvalides($request)) {
+            return $redirect;
+        }
+
+        $commandes = $this->commandesNonLivrees($request)->get();
+        $filtres = $this->filtresNonLivrees($request);
+
+        $boutique = $filtres['boutique_id'] ? Boutique::find($filtres['boutique_id']) : null;
+        $livreur = is_numeric($filtres['livreur_id']) ? Utilisateur::find($filtres['livreur_id']) : null;
+
+        $totaux = [
+            'colis' => $commandes->count(),
+            'cout_global' => (int) $commandes->sum('cout_global'),
+            'cout_livraison' => (int) $commandes->sum('cout_livraison'),
+            'cout_reel' => (int) $commandes->sum('cout_reel'),
+        ];
+
+        $pdf = Pdf::loadView('commandes.print_non_livrees', compact(
+            'commandes',
+            'filtres',
+            'boutique',
+            'livreur',
+            'totaux'
+        ))->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Colis_non_livres_' . now()->format('d-m-Y') . '.pdf');
+    }
+
+    /**
+     * @return array{boutique_id: ?int, livreur_id: ?string, date_debut: ?string, date_fin: ?string}
+     */
+    private function filtresNonLivrees(Request $request): array
+    {
+        return [
+            'boutique_id' => $request->filled('boutique_id') ? (int) $request->get('boutique_id') : null,
+            'livreur_id' => $request->filled('livreur_id') ? (string) $request->get('livreur_id') : null,
+            'date_debut' => $request->filled('date_debut') ? $request->get('date_debut') : null,
+            'date_fin' => $request->filled('date_fin') ? $request->get('date_fin') : null,
+        ];
+    }
+
+    private function datesInvalides(Request $request)
+    {
+        $debut = $request->get('date_debut');
+        $fin = $request->get('date_fin');
+
+        if ($debut && $fin && Carbon::parse($fin)->lt(Carbon::parse($debut))) {
+            return redirect()->back()->with('error', 'La date de fin doit être supérieure ou égale à la date de début.');
+        }
+
+        return null;
+    }
+
+    private function commandesNonLivrees(Request $request)
+    {
+        $filtres = $this->filtresNonLivrees($request);
+
+        return Commande::with(['client.boutique', 'livreur'])
+            ->where('statut', 'Non Livré')
+            ->when($filtres['boutique_id'], function ($query, $boutiqueId) {
+                $query->whereHas('client', fn ($q) => $q->where('boutique_id', $boutiqueId));
+            })
+            ->when($filtres['livreur_id'] === 'sans', fn ($query) => $query->whereNull('livreur_id'))
+            ->when(is_numeric($filtres['livreur_id']), function ($query) use ($filtres) {
+                $query->where('livreur_id', (int) $filtres['livreur_id']);
+            })
+            ->when($filtres['date_debut'], fn ($query, $date) => $query->whereDate('date_reception', '>=', $date))
+            ->when($filtres['date_fin'], fn ($query, $date) => $query->whereDate('date_reception', '<=', $date))
+            ->orderBy('date_reception', 'desc')
+            ->orderByDesc('id');
     }
 
     public function edit(Request $request, Commande $commande)

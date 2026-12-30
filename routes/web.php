@@ -41,6 +41,7 @@ Route::get('/manager', [AuthController::class, 'manager'])->name('manager');
 Route::resource('commandes', CommandeController::class);
 Route::get('commandes-livrees', [CommandeController::class, 'livrees'])->name('commandes.livrees');
 Route::get('commandes-non-livrees', [CommandeController::class, 'nonLivrees'])->name('commandes.non-livrees');
+Route::get('commandes-non-livrees-print', [CommandeController::class, 'printNonLivrees'])->name('commandes.non-livrees.print');
 Route::get('commandes-attribution', [CommandeController::class, 'attribution'])->name('commandes.attribution');
 Route::post('commandes-attribution-masse', [CommandeController::class, 'attribuerMasse'])->name('commandes.attribuer-masse');
 Route::post('commandes-changer-statut-masse', [CommandeController::class, 'changerStatutMasse'])->name('commandes.changer-statut-masse');

@@ -5,6 +5,54 @@
 
 @section('content')
 <div class="container-fluid">
+        <div class="card mb-3">
+          <div class="card-body">
+            <form method="GET" action="{{ route('commandes.non-livrees') }}" class="row align-items-end">
+              <div class="col-md-3 mb-2">
+                <label class="font-weight-bold">Boutique</label>
+                <select name="boutique_id" class="form-control">
+                  <option value="">Toutes les boutiques</option>
+                  @foreach($boutiques as $boutique)
+                    <option value="{{ $boutique->id }}" {{ (string) ($filtres['boutique_id'] ?? '') === (string) $boutique->id ? 'selected' : '' }}>{{ $boutique->nom }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-3 mb-2">
+                <label class="font-weight-bold">Livreur</label>
+                <select name="livreur_id" class="form-control">
+                  <option value="">Tous les livreurs</option>
+                  <option value="sans" {{ ($filtres['livreur_id'] ?? '') === 'sans' ? 'selected' : '' }}>Sans livreur attribué</option>
+                  @foreach($livreurs as $livreur)
+                    <option value="{{ $livreur->id }}" {{ (string) ($filtres['livreur_id'] ?? '') === (string) $livreur->id ? 'selected' : '' }}>{{ trim($livreur->nom . ' ' . $livreur->prenoms) }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="col-md-2 mb-2">
+                <label class="font-weight-bold">Réception du</label>
+                <input type="date" name="date_debut" class="form-control" value="{{ $filtres['date_debut'] ?? '' }}">
+              </div>
+              <div class="col-md-2 mb-2">
+                <label class="font-weight-bold">Réception au</label>
+                <input type="date" name="date_fin" class="form-control" value="{{ $filtres['date_fin'] ?? '' }}">
+              </div>
+              <div class="col-md-2 mb-2 d-flex" style="gap: 8px;">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search mr-1"></i> Filtrer</button>
+                <a href="{{ route('commandes.non-livrees') }}" class="btn btn-light border">Réinitialiser</a>
+              </div>
+            </form>
+            <form method="GET" action="{{ route('commandes.non-livrees.print') }}" target="_blank" class="mt-2">
+              <input type="hidden" name="boutique_id" value="{{ $filtres['boutique_id'] ?? '' }}">
+              <input type="hidden" name="livreur_id" value="{{ $filtres['livreur_id'] ?? '' }}">
+              <input type="hidden" name="date_debut" value="{{ $filtres['date_debut'] ?? '' }}">
+              <input type="hidden" name="date_fin" value="{{ $filtres['date_fin'] ?? '' }}">
+              <button type="submit" class="btn btn-danger">
+                <i class="fas fa-file-pdf mr-1"></i> Imprimer en PDF
+              </button>
+              <small class="text-muted ml-2">Le PDF reprend les filtres actuellement appliqués.</small>
+            </form>
+          </div>
+        </div>
+
         <!-- Main row -->
           <div class="row">
           <div class="col-12">
@@ -103,6 +151,10 @@
                       <button class="btn btn-primary btn-sm mr-3" disabled><i class="fas fa-chevron-right"></i></button>
                     @endif
                     <form action="{{ route('commandes.non-livrees') }}" method="GET" class="d-flex align-items-center">
+                      <input type="hidden" name="boutique_id" value="{{ $filtres['boutique_id'] ?? '' }}">
+                      <input type="hidden" name="livreur_id" value="{{ $filtres['livreur_id'] ?? '' }}">
+                      <input type="hidden" name="date_debut" value="{{ $filtres['date_debut'] ?? '' }}">
+                      <input type="hidden" name="date_fin" value="{{ $filtres['date_fin'] ?? '' }}">
                       <span class="text-white mr-2">Afficher :</span>
                       <select name="per_page" class="form-control form-control-sm" style="width: 70px;">
                         <option value="15" {{ request('per_page', 20) == 15 ? 'selected' : '' }}>15</option>
