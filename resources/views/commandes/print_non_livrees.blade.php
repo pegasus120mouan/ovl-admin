@@ -79,6 +79,7 @@
 
     <div class="filters">
         <p><strong>Boutique :</strong> {{ $boutique->nom ?? 'Toutes les boutiques' }}</p>
+        <p><strong>Commune :</strong> {{ $filtres['commune'] ?: 'Toutes les communes' }}</p>
         <p><strong>Livreur :</strong>
             @if($filtres['livreur_id'] === 'sans')
                 Sans livreur attribué

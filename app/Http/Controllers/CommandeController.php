@@ -196,9 +196,16 @@ class CommandeController extends Controller
         $coutsLivraison = CoutLivraison::all();
         $boutiques = Boutique::query()->orderBy('nom')->get();
         $livreurs = Utilisateur::livreurs()->orderBy('nom')->orderBy('prenoms')->get();
+        $communes = Commande::query()
+            ->where('statut', 'Non Livré')
+            ->whereNotNull('communes')
+            ->where('communes', '!=', '')
+            ->distinct()
+            ->orderBy('communes')
+            ->pluck('communes');
         $filtres = $this->filtresNonLivrees($request);
 
-        return view('commandes.non-livrees', compact('commandes', 'coutsLivraison', 'boutiques', 'livreurs', 'filtres'));
+        return view('commandes.non-livrees', compact('commandes', 'coutsLivraison', 'boutiques', 'livreurs', 'communes', 'filtres'));
     }
 
     public function printNonLivrees(Request $request)
@@ -232,13 +239,14 @@ class CommandeController extends Controller
     }
 
     /**
-     * @return array{boutique_id: ?int, livreur_id: ?string, date_debut: ?string, date_fin: ?string}
+     * @return array{boutique_id: ?int, livreur_id: ?string, commune: ?string, date_debut: ?string, date_fin: ?string}
      */
     private function filtresNonLivrees(Request $request): array
     {
         return [
             'boutique_id' => $request->filled('boutique_id') ? (int) $request->get('boutique_id') : null,
             'livreur_id' => $request->filled('livreur_id') ? (string) $request->get('livreur_id') : null,
+            'commune' => $request->filled('commune') ? trim((string) $request->get('commune')) : null,
             'date_debut' => $request->filled('date_debut') ? $request->get('date_debut') : null,
             'date_fin' => $request->filled('date_fin') ? $request->get('date_fin') : null,
         ];
@@ -269,6 +277,7 @@ class CommandeController extends Controller
             ->when(is_numeric($filtres['livreur_id']), function ($query) use ($filtres) {
                 $query->where('livreur_id', (int) $filtres['livreur_id']);
             })
+            ->when($filtres['commune'], fn ($query, $commune) => $query->where('communes', 'like', '%'.$commune.'%'))
             ->when($filtres['date_debut'], fn ($query, $date) => $query->whereDate('date_reception', '>=', $date))
             ->when($filtres['date_fin'], fn ($query, $date) => $query->whereDate('date_reception', '<=', $date))
             ->orderBy('date_reception', 'desc')
@@ -385,11 +394,27 @@ class CommandeController extends Controller
         }
 
         $redirectTo = $request->input('redirect_to');
-        if (is_string($redirectTo) && $redirectTo !== '') {
-            return redirect()->to($redirectTo)->with('success', 'Commande mise à jour avec succès');
+        if (is_string($redirectTo) && $redirectTo !== '' && $this->redirectionInterne($redirectTo)) {
+            $message = ($validated['statut'] ?? null) === 'Retour'
+                ? 'Colis marqué comme retourné.'
+                : 'Commande mise à jour avec succès';
+
+            return redirect()->to($redirectTo)->with('success', $message);
         }
 
         return redirect()->route('commandes.index')->with('success', 'Commande mise à jour avec succès');
+    }
+
+    private function redirectionInterne(string $url): bool
+    {
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return true;
+        }
+
+        $cible = parse_url($url);
+
+        return isset($cible['host'])
+            && strcasecmp($cible['host'], request()->getHost()) === 0;
     }
 
     private function commandeInlinePayload(Commande $commande): array
