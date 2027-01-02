@@ -108,6 +108,9 @@
       <li class="nav-item d-none d-sm-inline-block">
         <a href="{{ route('dashboard') }}" class="nav-link">Analytics</a>
       </li>
+      <li class="nav-item d-none d-sm-inline-block">
+        <a href="{{ route('clients.statistiques') }}" class="nav-link">Statistiques clients</a>
+      </li>
     </ul>
 
     <!-- Right navbar links -->

@@ -147,6 +147,8 @@ Route::delete('communes/zones/{zone}/prix/{prix}', [ZoneController::class, 'prix
 
 // Clients
 Route::get('clients', [ClientController::class, 'index'])->name('clients.index');
+Route::get('clients/statistiques', [ClientController::class, 'statistiques'])->name('clients.statistiques');
+Route::get('clients/statistiques-print', [ClientController::class, 'printStatistiques'])->name('clients.statistiques.print');
 Route::post('clients', [ClientController::class, 'store'])->name('clients.store');
 Route::put('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
 Route::get('clients/{client}', [ClientController::class, 'show'])->name('clients.show');
