@@ -16,10 +16,10 @@
         .banner {
             width: 100%;
             border-collapse: collapse;
-            background-color: #16382c;
+            background-color: #4a4a4a;
             color: #ffffff;
         }
-        .banner td { vertical-align: middle; padding: 8px 12px; }
+        .banner td { vertical-align: middle; padding: 8px 12px; background-color: #4a4a4a; }
         .logo { width: 64px; height: auto; }
         .brand { font-size: 16px; font-weight: bold; letter-spacing: 0.4px; color: #ffffff; text-align: center; }
         .brand-sub { font-size: 9px; line-height: 1.45; color: #ffffff; margin-top: 3px; text-align: center; }
